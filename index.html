@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>炼金强化模拟器</title>
+<link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+<header class="hud" id="pinnedHud">
+  <div class="hud-inner">
+    <div class="hud-top">
+      <div class="brand">
+        <span>⚗️ 炼金强化模拟器</span>
+        <span class="brand-badge" id="hudStrategyBadge">+0 → +12</span>
+      </div>
+      <div class="hud-controls">
+        <button type="button" class="btn active" id="btnPinHud" title="切换悬浮置顶">📌 已置顶</button>
+        <button type="button" class="btn" id="btnCompactHud" title="折叠/展开悬浮栏详情">📐 紧凑栏</button>
+        <div class="seg-group" id="fmtSwitch" role="group" aria-label="数字格式"></div>
+        <button type="button" class="btn" id="btnToggleAll">📂 全部折叠</button>
+        <button type="button" class="btn" id="btnReset">↺ 重置默认</button>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-tile">
+        <div class="kpi-label"><span>当前策略</span><span id="hudLvDiff" class="num">Δ+20</span></div>
+        <div class="kpi-val sky" id="hudKpiStrategy">+0 → +12</div>
+        <div class="kpi-sub" id="hudKpiRates">基础 60.60% · 台子 +4.83%</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-label"><span>期望尝试次数</span><span id="hudTriesTag">E(11)</span></div>
+        <div class="kpi-val emerald" id="hudKpiTries">-</div>
+        <div class="kpi-sub" id="hudKpiTriesSub">全程无保护</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-label"><span>保护消耗</span><span id="hudProtTag">未启用</span></div>
+        <div class="kpi-val amber" id="hudKpiProt">—</div>
+        <div class="kpi-sub" id="hudKpiProtSub">失败归零</div>
+      </div>
+      <div class="kpi-tile">
+        <div class="kpi-label"><span>强化消耗总成本</span><span>金币</span></div>
+        <div class="kpi-val rose" id="hudKpiCost">-</div>
+        <div class="kpi-sub" id="hudKpiCostSub">-</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- LEFT COLUMN: INPUTS -->
+  <section class="col" aria-label="输入参数">
+
+    <!-- Card 1: 角色与炼金台参数 -->
+    <article class="card" data-card="params">
+      <button type="button" class="card-head" data-toggle="params" aria-expanded="true">
+        <span class="card-title-wrap">
+          <span class="card-title">🧪 角色与炼金台参数</span>
+          <span class="summary-pill sky" id="sumParams">用户85 · 物品65 · 台+10 (4.83%)</span>
+        </span>
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+      </button>
+      <div class="card-body">
+        <div class="field">
+          <div class="field-top">
+            <label class="field-label" for="userLvNum">用户等级 <span class="num">(1–200)</span></label>
+          </div>
+          <div class="input-pair">
+            <input type="range" id="userLvRange" min="1" max="200" step="1" value="85">
+            <input type="number" class="num-box" id="userLvNum" min="1" max="200" step="1" value="85">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label class="field-label" for="itemLvNum">物品等级 <span class="num">(1–70)</span></label>
+          </div>
+          <div class="input-pair">
+            <input type="range" id="itemLvRange" min="1" max="70" step="1" value="65">
+            <input type="number" class="num-box" id="itemLvNum" min="1" max="70" step="1" value="65">
+          </div>
+          <div class="chip-row" id="itemLvChips"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label class="field-label" for="tableLvNum">奥钢炼金台强化等级 <span class="num">(0–20)</span></label>
+          </div>
+          <div class="input-pair">
+            <input type="range" id="tableLvRange" min="0" max="20" step="1" value="10">
+            <input type="number" class="num-box" id="tableLvNum" min="0" max="20" step="1" value="10">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label class="field-label" for="tableBonusNum">
+              炼金台增幅 (%)
+              <span class="badge-tag badge-linked" id="bonusLinkBadge">联动</span>
+            </label>
+            <button type="button" class="btn btn-xs hidden" id="btnRestoreBonus">恢复联动</button>
+          </div>
+          <div class="input-pair">
+            <input type="range" id="tableBonusRange" min="0" max="15" step="0.01" value="4.83">
+            <input type="number" class="num-box" id="tableBonusNum" min="0" max="15" step="0.01" value="4.83">
+          </div>
+        </div>
+
+        <div class="info-bar" id="baseRateBar">
+          <span>等级差 <strong class="num" id="lvDiffText">+20</strong></span>
+          <span>基础概率 <strong class="num sky" id="baseProbText">60.60%</strong></span>
+        </div>
+      </div>
+    </article>
+
+    <!-- Card 2: 强化目标与保护策略 -->
+    <article class="card" data-card="strategy">
+      <button type="button" class="card-head" data-toggle="strategy" aria-expanded="true">
+        <span class="card-title-wrap">
+          <span class="card-title">🛡️ 强化目标与保护策略</span>
+          <span class="summary-pill emerald" id="sumStrategy">目标 +12 · 不保护</span>
+        </span>
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+      </button>
+      <div class="card-body">
+        <div class="field">
+          <div class="field-top">
+            <label class="field-label" for="toLvNum">期望强化等级 (to) <span class="num">(1–20)</span></label>
+          </div>
+          <div class="input-pair">
+            <input type="range" id="toLvRange" min="1" max="20" step="1" value="12">
+            <input type="number" class="num-box" id="toLvNum" min="1" max="20" step="1" value="12">
+          </div>
+        </div>
+
+        <div class="switch-row">
+          <div>
+            <div style="font-size:12.5px;font-weight:600;color:var(--text);">开启保护 (save)</div>
+            <div style="font-size:11px;color:var(--text-dim);">从 save 级起失败仅掉 1 级并消耗 1 个保护素材</div>
+          </div>
+          <label class="switch" aria-label="开启保护">
+            <input type="checkbox" id="protEnable">
+            <span class="slider-toggle"></span>
+          </label>
+        </div>
+
+        <div class="field hidden" id="saveControlWrap">
+          <div class="field-top">
+            <label class="field-label" for="saveLvNum">开始保护等级 (save) <span class="num">(1–19)</span></label>
+            <span class="num" style="font-size:11.5px;color:var(--emerald);" id="saveHintText">+10 起保护</span>
+          </div>
+          <div class="input-pair">
+            <input type="range" id="saveLvRange" min="1" max="19" step="1" value="10">
+            <input type="number" class="num-box" id="saveLvNum" min="1" max="19" step="1" value="10">
+          </div>
+          <div class="switch-row">
+            <div>
+              <div style="font-size:12px;font-weight:600;color:var(--text);">仅保护 ≥ 保护等级</div>
+              <div style="font-size:11px;color:var(--text-dim);" id="onlyAboveSaveDesc">仅等级 ≥ save 时使用保护，跌出后失败归零</div>
+            </div>
+            <label class="switch" aria-label="仅保护大于等于保护等级">
+              <input type="checkbox" id="onlyAboveSave" checked>
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+          <div class="seg-visual" id="segVisualBar">
+            <div class="seg-unprot" id="segUnprot" style="width:83.3%">+0→+10 归零</div>
+            <div class="seg-prot" id="segProt" style="width:16.7%">+10→+12 保护</div>
+          </div>
+          <div class="info-bar warn hidden" id="protWarnBar"></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Card 3: 强化消耗与素材价格 -->
+    <article class="card" data-card="cost">
+      <button type="button" class="card-head" data-toggle="cost" aria-expanded="true">
+        <span class="card-title-wrap">
+          <span class="card-title">💰 强化消耗、产出与价格</span>
+          <span class="summary-pill amber" id="sumCost">奥钢 · 100% · 单价 1,100</span>
+        </span>
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+      </button>
+      <div class="card-body">
+        <div class="field">
+          <div class="field-top">
+            <label class="field-label" for="consumeType">强化消耗类型</label>
+            <span class="summary-pill" id="baseRecipePill">9 奥钢 + 450 金币</span>
+          </div>
+          <select id="consumeType"></select>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label class="field-label" for="extraMultNum">额外倍率 (%) <span class="num">(50%–150%)</span></label>
+            <span class="num" style="font-size:11.5px;color:var(--amber);" id="effRecipeText">单次: 9 奥钢 + 450 金币</span>
+          </div>
+          <div class="input-pair">
+            <input type="range" id="extraMultRange" min="50" max="150" step="1" value="100">
+            <input type="number" class="num-box" id="extraMultNum" min="50" max="150" step="1" value="100">
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <span class="field-label">素材成本单价 (金币/个)</span>
+            <span style="font-size:11px;color:var(--text-dim);">按消耗类型动态生成</span>
+          </div>
+          <div class="price-grid" id="dynamicPriceInputs"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <span class="field-label">强化产出单价 (选填，金币/个)</span>
+            <span style="font-size:11px;color:var(--text-dim);">用于计算产出回血与净成本</span>
+          </div>
+          <div class="price-grid" id="dynamicOutputPriceInputs"></div>
+        </div>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- RIGHT COLUMN: OUTPUTS -->
+  <section class="col" aria-label="计算输出">
+
+    <!-- Card A: 核心期望与成本结果 -->
+    <article class="card" data-card="results">
+      <button type="button" class="card-head" data-toggle="results" aria-expanded="true">
+        <span class="card-title-wrap">
+          <span class="card-title">📊 核心期望与成本结果</span>
+          <span class="summary-pill sky" id="sumResults">-</span>
+        </span>
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+      </button>
+      <div class="card-body">
+        <div>
+          <div class="section-sub">强化次数期望</div>
+          <div class="metrics-grid" id="triesMetricsGrid"></div>
+        </div>
+
+        <div>
+          <div class="section-sub">强化与保护消耗</div>
+          <div class="consume-list" id="consumptionList"></div>
+        </div>
+
+        <div>
+          <div class="section-sub">强化期望产出</div>
+          <div class="consume-list" id="outputDropList"></div>
+        </div>
+
+        <div>
+          <div class="section-sub">金币总成本</div>
+          <div class="cost-breakdown" id="costBreakdown"></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Card B: 各级成功率 P(0)..P(to-1) -->
+    <article class="card" data-card="probs">
+      <button type="button" class="card-head" data-toggle="probs" aria-expanded="true">
+        <span class="card-title-wrap">
+          <span class="card-title">🎯 各级成功率 P(0) … P(to - 1)</span>
+          <span class="summary-pill sky" id="sumProbs">共 12 级</span>
+        </span>
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+      </button>
+      <div class="card-body">
+        <div class="prob-grid" id="probGrid"></div>
+      </div>
+    </article>
+
+    <!-- Card C: 逐级期望明细表 (默认折叠) -->
+    <article class="card collapsed" data-card="details">
+      <button type="button" class="card-head" data-toggle="details" aria-expanded="false">
+        <span class="card-title-wrap">
+          <span class="card-title">📋 逐级期望明细表</span>
+          <span class="summary-pill" id="sumDetails">+0→+12</span>
+        </span>
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+      </button>
+      <div class="card-body">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>等级</th>
+                <th>P(i)</th>
+                <th>状态</th>
+                <th>本级访问 nᵢ</th>
+                <th>边际次数 ΔT</th>
+                <th>累计次数 C(i+1)</th>
+                <th>保护消耗 Lᵢ</th>
+                <th>累计强化成本</th>
+              </tr>
+            </thead>
+            <tbody id="detailTbody"></tbody>
+          </table>
+        </div>
+        <div class="table-note">
+          「本级访问 nᵢ」为全程在 +i 级执行强化的期望次数；「边际次数 ΔT」为目标从 +i 提升到 +(i+1) 新增的期望次数；「累计次数 C(i+1)」为从 +0 升到 +(i+1) 的总期望次数。
+        </div>
+      </div>
+    </article>
+
+    <!-- Card D: 最优保护起始等级对比 (默认折叠) -->
+    <article class="card collapsed" data-card="compare">
+      <button type="button" class="card-head" data-toggle="compare" aria-expanded="false">
+        <span class="card-title-wrap">
+          <span class="card-title">🔍 最优保护起始等级对比</span>
+          <span class="summary-pill emerald" id="sumCompare">推荐: 计算中…</span>
+        </span>
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+      </button>
+      <div class="card-body">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>保护起点</th>
+                <th>总次数</th>
+                <th>状态</th>
+                <th>保护素材</th>
+                <th>强化成本</th>
+                <th>含保护总成本</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="compareTbody"></tbody>
+          </table>
+        </div>
+        <div class="table-note" id="compareNote"></div>
+      </div>
+    </article>
+
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script id="core-math" src="core-math.js"></script>
+<script src="index.js"></script>
+
+<script>
+(function () {
+  // ===== Boot =====
+  init();
+})();
+</script>
+</body>
+</html>
